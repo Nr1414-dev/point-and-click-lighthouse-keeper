@@ -116,6 +116,8 @@ function onKeeperClick(event) {
 
 function onKeeperMove(event) {
   const p = keeperLogicalPoint(event);
+  state.mouseX = p.x; // V1.1: parallax lapis jauh ikut mouse
+  state.mouseY = p.y;
   const hotspot = keeperHotspotAt(state, p.x, p.y);
   const next = hotspot ? hotspot.id : null;
   if (next !== state.hovered) {

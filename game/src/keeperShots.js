@@ -15,7 +15,8 @@ export function applyKeeperShotPreset(state, shot) {
     updateInventoryState(state, 'Obor', true);
     updateInventoryState(state, 'Kunci Batu', true);
     state.hasStoneKey = true;
-    setKeeperDialog(state, 'Narator', 'Arwah itu terbangun...', []);
+    setKeeperDialog(state, 'Arwah Penjaga',
+      'Seratus pasang surut tak ada yang menyapa. Kau menyapa pelan.\ndan aku akan mengingatnya.', []);
   } else if (shot === 'play') {
     state.scene = 'hall';
     state.readPrasasti = true;

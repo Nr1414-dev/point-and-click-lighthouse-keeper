@@ -40,6 +40,8 @@ export function createKeeperState() {
     dialogSpeaker: 'Narator',
     choices: [], // { label, id } — pilihan dialog yang sedang ditawarkan
     hovered: null, // id hotspot yang sedang di-hover
+    mouseX: 640, // V1.1: posisi mouse untuk parallax (tengah = 0)
+    mouseY: 360,
     selectedItem: null,
     log: [],
   };
