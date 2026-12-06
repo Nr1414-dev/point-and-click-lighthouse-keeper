@@ -16,7 +16,7 @@ export function applyKeeperShotPreset(state, shot) {
     updateInventoryState(state, 'Kunci Batu', true);
     state.hasStoneKey = true;
     setKeeperDialog(state, 'Arwah Penjaga',
-      'Seratus pasang surut tak ada yang menyapa. Kau menyapa pelan.\ndan aku akan mengingatnya.', []);
+      'Seratus pasang surut tak ada yang menyapa. Kau menyapa pelan.', []);
   } else if (shot === 'play') {
     state.scene = 'hall';
     state.readPrasasti = true;
@@ -35,10 +35,12 @@ export function applyKeeperShotPreset(state, shot) {
     state.waterDrained = true;
     state.chestOpen = true;
     state.hasStoneKey = true;
-    updateInventoryState(state, 'Obor', true);
+    state.hasAsh = true;
+    // P1: inventori PERSIS 2 objek — yang baru diambil: Kunci Batu + Abu.
     updateInventoryState(state, 'Kunci Batu', true);
-    setKeeperDialog(state, 'Narator',
-      'Air surut dengan gemuruh! Lantai aula muncul — dan sebuah peti terbuka.', []);
+    updateInventoryState(state, 'Abu Persembahan', true);
+    setKeeperDialog(state, 'Arwah Penjaga',
+      'Airnya surut karena kau tak memaksa. Ambillah yang kusimpan.', []);
   } else if (shot === 'payoff') {
     state.scene = 'payoff';
     state.readPrasasti = true;
@@ -49,11 +51,11 @@ export function applyKeeperShotPreset(state, shot) {
     state.helpedKeeper = true;
     state.lighthouseLit = true;
     state.won = true;
+    // P1: kunci sudah terpakai di altar — inventori PERSIS 2: Obor + Abu.
     updateInventoryState(state, 'Obor', true);
-    updateInventoryState(state, 'Kunci Batu', true);
     updateInventoryState(state, 'Abu Persembahan', true);
-    setKeeperDialog(state, 'Arwah Penjaga',
-      '"Terima kasih telah mengembalikan namaku."', []);
+    setKeeperDialog(state, 'Wara',
+      'Namaku Wara. Kau mengembalikannya.', []);
   }
   return state.scene;
 }

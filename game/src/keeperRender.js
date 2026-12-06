@@ -180,11 +180,18 @@ function drawStoneWall(ctx) {
       ctx.stroke();
     }
   }
-  // lantai pasir terang — kontras untuk thumbnail
-  ctx.fillStyle = '#8A6F45';
+  // lantai batu basah — caustics air + tekstur batu, bukan gurun (P6)
+  ctx.fillStyle = '#3A4454';
   ctx.fillRect(-16, 500, VIEW_W + 32, 66);
-  ctx.fillStyle = '#C9A86A';
+  ctx.fillStyle = '#5A6675';
   ctx.fillRect(-16, 500, VIEW_W + 32, 10);
+  ctx.strokeStyle = 'rgba(78,228,203,0.16)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 522 + i * 14);
+    for (let x = 0; x <= VIEW_W; x += 40) ctx.lineTo(x, 522 + i * 14 + Math.sin(x / 110 + i * 2) * 4);
+    ctx.stroke();
+  }
 }
 
 function drawBubbles(ctx, t) {
@@ -272,9 +279,10 @@ export function renderHotspotGlow(ctx, state, t) {
     rr(ctx, h.x, h.y, h.w, h.h, 12);
     ctx.stroke();
     ctx.restore();
-    // label
+    // label — P1: hotspot 'kunci' jadi 'Altar' setelah nama kembali.
+    const label = (state.scene === 'payoff' && h.id === 'kunci' && state.nameReturned) ? 'Altar' : h.label;
     ctx.font = '700 22px Georgia, serif';
-    const tw = ctx.measureText(h.label).width;
+    const tw = ctx.measureText(label).width;
     const lx = Math.max(8, Math.min(VIEW_W - tw - 28, h.x + h.w / 2 - tw / 2 - 14));
     const ly = h.y - 12;
     ctx.fillStyle = 'rgba(10,20,28,0.88)';
@@ -282,7 +290,7 @@ export function renderHotspotGlow(ctx, state, t) {
     ctx.strokeStyle = KEEPER_PALETTE.glowCyan;
     ctx.lineWidth = 2;
     rr(ctx, lx, ly - 24, tw + 28, 32, 8); ctx.stroke();
-    text(ctx, h.label, lx + 14, ly + 0, 22, KEEPER_PALETTE.glowCyan, '700', 'left');
+    text(ctx, label, lx + 14, ly + 0, 22, KEEPER_PALETTE.glowCyan, '700', 'left');
   }
 }
 
@@ -357,10 +365,13 @@ function drawPrasasti(ctx, x, y, w, h, cleaned) {
   drawPrasastiGlyph(ctx, 'tangan', x + w / 2, y + 268, cleaned);
 }
 
-function drawSpirit(ctx, x, y, w, h, t) {
+// Arwah Wara: tubuh semi-transparan cyan, jubah mengalir, mata kosong lembut,
+// TANPA senyum kartun (P4). alpha: 0.45 penampakan samar (shot 1-3),
+// 0.9 terang (shot 4, nama kembali).
+function drawSpirit(ctx, x, y, w, h, t, alpha) {
   const bob = Math.sin(t * 1.4) * 8;
   ctx.save();
-  ctx.globalAlpha = 0.85;
+  ctx.globalAlpha = alpha === undefined ? 0.85 : alpha;
   const g = ctx.createLinearGradient(x, y, x, y + h);
   g.addColorStop(0, 'rgba(78,228,203,0.95)');
   g.addColorStop(1, 'rgba(78,228,203,0.15)');
@@ -371,12 +382,22 @@ function drawSpirit(ctx, x, y, w, h, t) {
   ctx.lineTo(x + w * 0.25, y + h);
   ctx.bezierCurveTo(x, y + h * 0.6, x, y + 60 + bob, x + w / 2, y + bob);
   ctx.fill();
+  // Lipatan jubah mengalir — 2 garis gelombang dalam.
+  ctx.strokeStyle = 'rgba(11,30,38,0.35)';
+  ctx.lineWidth = 3;
+  for (let f = -1; f <= 1; f++) {
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2 + f * w * 0.22, y + 120 + bob);
+    ctx.bezierCurveTo(
+      x + w / 2 + f * w * 0.3, y + h * 0.5,
+      x + w / 2 + f * w * 0.14, y + h * 0.75,
+      x + w / 2 + f * w * 0.26, y + h - 12);
+    ctx.stroke();
+  }
+  // Mata kosong lembut — dua titik gelap, tanpa senyum.
   ctx.fillStyle = '#0B1E26';
   ctx.beginPath(); ctx.arc(x + w * 0.38, y + 110 + bob, 10, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(x + w * 0.62, y + 110 + bob, 10, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#0B1E26';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.arc(x + w / 2, y + 150 + bob, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
   ctx.restore();
 }
 
@@ -395,13 +416,17 @@ function drawLighthouse(ctx, x, y, w, h, lit, t) {
   ctx.fillStyle = '#2B3A4A';
   rr(ctx, x + 30, y, w - 60, 70, 10); ctx.fill();
   if (lit) {
+    // Sorot bergradasi, berakhir di dalam layar (P6) — tidak terpotong.
     ctx.save();
-    ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 4);
-    ctx.fillStyle = '#FFE9A8';
+    ctx.globalAlpha = 0.5 + 0.15 * Math.sin(t * 4);
+    const beam = ctx.createLinearGradient(x + w / 2, 0, 1240, 0);
+    beam.addColorStop(0, 'rgba(255,233,168,0.85)');
+    beam.addColorStop(1, 'rgba(255,233,168,0)');
+    ctx.fillStyle = beam;
     ctx.beginPath();
     ctx.moveTo(x + w / 2, y + 35);
-    ctx.lineTo(x + w + 260, y - 60);
-    ctx.lineTo(x + w + 260, y + 130);
+    ctx.lineTo(1240, 70);
+    ctx.lineTo(1240, 180);
     ctx.lineTo(x + w / 2, y + 35);
     ctx.closePath();
     ctx.fill();
@@ -440,36 +465,8 @@ function drawSceneBackdrop(ctx, state, t) {
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, 566);
     drawPrasasti(ctx, 110, 175, 210, 340, state.readPrasasti);
-    // Arca Wara — patung batu penjaga kuil: alas, jubah berlipat, lengan
-    // bersilang, kepala berhelm + jambul. Tepi cyan tipis supaya terbaca
-    // sebagai arca, bukan siluet polos (V1.1, perbaikan #4).
-    ctx.fillStyle = '#5A6675';
-    rr(ctx, 415, 470, 100, 45, 8); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(428, 470);
-    ctx.lineTo(438, 332);
-    ctx.quadraticCurveTo(465, 306, 492, 332);
-    ctx.lineTo(502, 470);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#4A5566';
-    ctx.beginPath(); ctx.arc(465, 272, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#5A6675';
-    ctx.beginPath(); ctx.arc(465, 258, 40, Math.PI, 0); ctx.fill();
-    ctx.fillRect(458, 216, 14, 28);
-    ctx.strokeStyle = '#3A4454'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(450, 340); ctx.lineTo(446, 465); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(480, 340); ctx.lineTo(484, 465); ctx.stroke();
-    ctx.strokeStyle = '#4A5566'; ctx.lineWidth = 12; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(440, 382); ctx.lineTo(490, 402); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(490, 382); ctx.lineTo(440, 402); ctx.stroke();
-    ctx.strokeStyle = 'rgba(78,228,203,0.8)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(428, 470);
-    ctx.lineTo(438, 332);
-    ctx.quadraticCurveTo(465, 306, 492, 332);
-    ctx.lineTo(502, 470);
-    ctx.stroke();
-    ctx.beginPath(); ctx.arc(465, 272, 40, 0, Math.PI * 2); ctx.stroke();
+    // P4: penampakan samar Wara dekat prasasti (ganti Arca Wara yang batal).
+    drawSpirit(ctx, 330, 185, 150, 300, t, 0.45);
     // buku kuno di podium
     ctx.fillStyle = '#6B4A2A';
     ctx.fillRect(905, 470, 100, 45);
@@ -496,6 +493,8 @@ function drawSceneBackdrop(ctx, state, t) {
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
     g.addColorStop(1, 'rgba(120,220,210,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, 566);
+    // P4: penampakan samar Wara di kiri lonceng (hotspot utama aula).
+    drawSpirit(ctx, 30, 170, 110, 230, t, 0.45);
     // lonceng tembaga — kubah membulat + rok melebar + bandul
     ctx.fillStyle = '#B08A2E';
     ctx.beginPath();
@@ -512,17 +511,25 @@ function drawSceneBackdrop(ctx, state, t) {
     ctx.beginPath(); ctx.arc(240, 335, 12, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#5C4510';
     ctx.fillRect(232, 148, 16, 16);
-    // pintu batu
+    // pintu batu — bingkai berukir + baut + celah cyan (P6)
     ctx.fillStyle = '#4A5566';
     rr(ctx, 520, 150, 240, 370, 16); ctx.fill();
+    ctx.strokeStyle = '#2B3A4A'; ctx.lineWidth = 3;
+    rr(ctx, 534, 164, 212, 342, 12); ctx.stroke();
+    ctx.fillStyle = '#B08A2E';
+    for (const [bx, by] of [[548, 178], [712, 178], [548, 478], [712, 478]]) {
+      ctx.beginPath(); ctx.arc(bx, by, 7, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.strokeStyle = KEEPER_PALETTE.glowCyan; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(640, 150); ctx.lineTo(640, 520); ctx.stroke();
     ctx.fillStyle = '#B08A2E';
     ctx.beginPath(); ctx.arc(610, 340, 12, 0, Math.PI * 2); ctx.fill();
-    // tuas
+    // tuas — gagang logam (P6)
     ctx.fillStyle = '#6B4A2A';
     ctx.fillRect(1040, 380, 40, 135);
-    ctx.strokeStyle = '#B08A2E'; ctx.lineWidth = 14; ctx.lineCap = 'round';
+    ctx.fillStyle = '#B08A2E';
+    ctx.beginPath(); ctx.arc(1060, 390, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#B9C4CC'; ctx.lineWidth = 14; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(1060, 390); ctx.lineTo(1110, 300); ctx.stroke();
     // genangan air
     ctx.fillStyle = 'rgba(46,125,140,0.55)';
@@ -531,18 +538,34 @@ function drawSceneBackdrop(ctx, state, t) {
     ctx.beginPath(); ctx.moveTo(0, 430);
     for (let x = 0; x <= VIEW_W; x += 40) ctx.lineTo(x, 430 + Math.sin(x / 90 + t * 2) * 5);
     ctx.stroke();
-    drawKeeperCharacter(ctx, 420, 520, 300, 'right', t);
+    drawKeeperCharacter(ctx, 380, 520, 300, 'right', t);
   } else if (state.scene === 'recede') {
     const g = ctx.createRadialGradient(640, 330, 60, 640, 330, 520);
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
     g.addColorStop(1, 'rgba(120,220,210,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, 566);
-    // puing patung + abu
+    // P4: penampakan samar Wara di atas Sisa Puing (hotspot utama aula surut).
+    drawSpirit(ctx, 180, 140, 130, 240, t, 0.45);
+    // Sisa Puing — tumpukan batu retak berlumut + mangkuk persembahan (P6).
     ctx.fillStyle = '#4A5566';
-    rr(ctx, 160, 440, 180, 75, 10); ctx.fill();
-    ctx.beginPath(); ctx.arc(210, 425, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(165, 515); ctx.lineTo(185, 445); ctx.lineTo(255, 430);
+    ctx.lineTo(310, 460); ctx.lineTo(330, 515); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5A6675';
+    ctx.beginPath();
+    ctx.moveTo(200, 445); ctx.lineTo(215, 410); ctx.lineTo(260, 405);
+    ctx.lineTo(275, 445); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#26313F'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(215, 430); ctx.lineTo(240, 470); ctx.lineTo(230, 505); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(270, 445); ctx.lineTo(295, 480); ctx.stroke();
+    ctx.fillStyle = '#2E7D8C';
+    ctx.beginPath(); ctx.arc(200, 455, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(290, 500, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(240, 420, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#B08A2E';
+    ctx.beginPath(); ctx.arc(300, 495, 22, 0, Math.PI); ctx.fill();
     ctx.fillStyle = '#D8D2C0';
-    ctx.beginPath(); ctx.ellipse(300, 500, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(300, 493, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
     // mekanisme roda gigi
     ctx.strokeStyle = '#B08A2E'; ctx.lineWidth = 10;
     ctx.beginPath(); ctx.arc(640, 330, 90, 0, Math.PI * 2); ctx.stroke();
@@ -564,30 +587,48 @@ function drawSceneBackdrop(ctx, state, t) {
     ctx.restore();
     ctx.fillStyle = KEEPER_PALETTE.glowCyan;
     ctx.beginPath(); ctx.arc(985, 415, 16, 0, Math.PI * 2); ctx.fill();
-    drawKeeperCharacter(ctx, 420, 520, 300, 'right', t);
+    // Genangan sisa + tetes dari langit-langit + lantai basah (P6 shot 3).
+    ctx.fillStyle = 'rgba(46,125,140,0.5)';
+    ctx.beginPath(); ctx.ellipse(300, 545, 90, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(700, 548, 120, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(1080, 545, 80, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(190,240,255,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(300, 545, 90, 10, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(700, 548, 120, 10, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(190,240,255,0.7)';
+    for (let i = 0; i < 4; i++) {
+      const dx = 240 + i * 260;
+      const dy = 80 + ((t * 60 + i * 130) % 380);
+      ctx.beginPath(); ctx.arc(dx, dy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    const sheen = ctx.createLinearGradient(0, 500, 0, 566);
+    sheen.addColorStop(0, 'rgba(191,239,255,0.14)');
+    sheen.addColorStop(1, 'rgba(191,239,255,0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 500, VIEW_W, 66);
+    drawKeeperCharacter(ctx, 380, 520, 300, 'right', t);
   } else if (state.scene === 'payoff') {
     const g = ctx.createRadialGradient(640, 300, 60, 640, 300, 560);
     g.addColorStop(0, 'rgba(255,233,168,0.35)');
     g.addColorStop(1, 'rgba(120,220,210,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, 566);
-    drawSpirit(ctx, 520, 90, 240, 380, t);
+    drawSpirit(ctx, 520, 90, 240, 380, t, 0.9);
     drawLighthouse(ctx, 950, 90, 200, 430, state.lighthouseLit, t);
     // alas kunci batu
     ctx.fillStyle = '#5A6675';
     rr(ctx, 150, 430, 180, 85, 10); ctx.fill();
     ctx.fillStyle = KEEPER_PALETTE.glowCyan;
     ctx.beginPath(); ctx.arc(240, 420, 14, 0, Math.PI * 2); ctx.fill();
-    drawKeeperCharacter(ctx, 400, 520, 300, 'right', t);
+    drawKeeperCharacter(ctx, 370, 520, 300, 'right', t);
     if (state.won) {
-      // Banner kemenangan di sisi KIRI (x 60..360, y 210..320): area dinding
-      // kosong — tidak menutup wajah arwah, kepala penjaga, atau label hotspot.
+      // P5: banner kecil pojok kiri atas — tidak menutupi karakter.
       ctx.fillStyle = 'rgba(10,20,28,0.78)';
-      rr(ctx, 60, 170, 300, 128, 16); ctx.fill();
-      ctx.strokeStyle = '#FFE9A8'; ctx.lineWidth = 3;
-      rr(ctx, 60, 170, 300, 128, 16); ctx.stroke();
-      text(ctx, 'MERCUSUAR', 210, 218, 34, '#FFE9A8', '800', 'center');
-      text(ctx, 'MENYALA!', 210, 254, 34, '#FFE9A8', '800', 'center');
-      text(ctx, 'Nama arwah kembali.', 210, 284, 16, '#F2E3B6', '400', 'center');
+      rr(ctx, 24, 60, 240, 96, 14); ctx.fill();
+      ctx.strokeStyle = '#FFE9A8'; ctx.lineWidth = 2;
+      rr(ctx, 24, 60, 240, 96, 14); ctx.stroke();
+      text(ctx, 'MERCUSUAR', 144, 96, 26, '#FFE9A8', '800', 'center');
+      text(ctx, 'MENYALA!', 144, 124, 26, '#FFE9A8', '800', 'center');
+      text(ctx, 'Nama arwah kembali.', 144, 146, 13, '#F2E3B6', '400', 'center');
     }
   }
   // Bloom per scene (V1.1 glow) — semua warna dari palet yang sudah ada.
@@ -644,19 +685,21 @@ export function renderKeeperGame(ctx, state, t) {
   // Banner judul di cover: tinggi 180px = 25% layar.
   const scene = KEEPER_SCENES[state.scene];
   if (state.scene === 'cover') {
-    // Banner judul diletakkan y 80..200: teks judul tetap utuh saat cover
-    // di-center-crop ke 768x336 (band y 80..640) pada contact sheet juri.
-    ctx.fillStyle = 'rgba(8,16,24,0.82)';
-    ctx.fillRect(0, 80, VIEW_W, 120);
-    ctx.fillStyle = KEEPER_PALETTE.glowCyan;
-    ctx.fillRect(0, 200, VIEW_W, 4);
-    text(ctx, 'PENJAGA MERCUSUAR', 640, 142, 64, '#FFE9A8', '800', 'center');
-    text(ctx, 'Kuil bawah air  •  arwah penjaga  •  satu nama yang hilang', 640, 182, 24, KEEPER_PALETTE.glowCyan, '400', 'center');
+    // P5: judul kecil di pojok kiri atas, tanpa pita gelap; tagline pojok kanan.
+    // Bayangan teks tipis (bukan pita) supaya terbaca di atas god rays.
+    text(ctx, 'PENJAGA MERCUSUAR', 26, 124, 40, 'rgba(8,16,24,0.55)', '800', 'left');
+    text(ctx, 'PENJAGA MERCUSUAR', 24, 122, 40, '#FFE9A8', '800', 'left');
+    text(ctx, 'Kuil bawah air  •  arwah penjaga  •  satu nama yang hilang', 1254, 124, 18, 'rgba(8,16,24,0.55)', '400', 'right');
+    text(ctx, 'Kuil bawah air  •  arwah penjaga  •  satu nama yang hilang', 1256, 122, 18, KEEPER_PALETTE.glowCyan, '400', 'right');
   } else {
+    // P1: petunjuk atas dirender dari state — cocok dengan progres saat itu.
+    let objective = scene.objective;
+    if (state.scene === 'recede' && state.hasStoneKey && state.hasAsh) objective = 'Kembalikan nama arwah';
+    if (state.scene === 'payoff' && state.won) objective = 'Nama Wara kembali — mercusuar menyala.';
     ctx.fillStyle = 'rgba(8,16,24,0.78)';
     ctx.fillRect(0, 0, VIEW_W, 52);
     text(ctx, scene.title, 24, 36, 26, '#FFE9A8', '800', 'left');
-    text(ctx, scene.objective, 1280 - 24, 36, 20, KEEPER_PALETTE.glowCyan, '400', 'right');
+    text(ctx, objective, 1280 - 24, 36, 20, KEEPER_PALETTE.glowCyan, '400', 'right');
   }
 
   renderHotspotGlow(ctx, state, t);
@@ -669,6 +712,30 @@ export function renderKeeperGame(ctx, state, t) {
   rr(ctx, 24, DIALOG_Y, VIEW_W - 48, 92, 12); ctx.stroke();
   text(ctx, state.dialogSpeaker + ':', 48, DIALOG_Y + 28, 22, KEEPER_PALETTE.glowCyan, '700', 'left');
   wrapText(ctx, state.dialog, 48, DIALOG_Y + 56, VIEW_W - 96, 23, '#F2E3B6');
+  // P3: ikon "Ingatan Wara" permanen di atas kotak dialog, kanan.
+  // Cyan utuh = hormat; oranye retak = kasar (dari wasRude/apologised).
+  const rude = state.wasRude && !state.apologised;
+  const memX = 1256 - 18;
+  const memY = DIALOG_Y - 48; // di atas tepi bawah kotak hotspot (y 520)
+  ctx.font = '700 15px Georgia, serif';
+  // Label di BAWAH badge, rata kanan — di celah kosong y 520..548.
+  text(ctx, 'Ingatan Wara', memX + 15, memY + 32, 15, rude ? KEEPER_PALETTE.keeperOrange : KEEPER_PALETTE.glowCyan, '700', 'right');
+  ctx.beginPath(); ctx.arc(memX, memY, 15, 0, Math.PI * 2);
+  ctx.fillStyle = rude ? KEEPER_PALETTE.keeperOrange : KEEPER_PALETTE.glowCyan;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(8,16,24,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  if (rude) {
+    ctx.strokeStyle = '#5C2E08'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(memX - 8, memY - 10); ctx.lineTo(memX - 2, memY - 2);
+    ctx.lineTo(memX - 7, memY + 4); ctx.lineTo(memX + 2, memY + 11);
+    ctx.stroke();
+  } else {
+    ctx.strokeStyle = '#0B1E26'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(memX - 6, memY); ctx.lineTo(memX - 1, memY + 5); ctx.lineTo(memX + 7, memY - 5);
+    ctx.stroke();
+  }
   // Pilihan dialog (klik)
   if (state.choices.length > 0) {
     let cx = 48;
@@ -705,6 +772,7 @@ export function renderKeeperGame(ctx, state, t) {
     text(ctx, item, x + 72, INV_Y + 40, 17, '#F2E3B6', '700', 'left');
     state.inventoryRects.push({ item, x, y: INV_Y + 4, w: 170, h: 56 });
   });
-  const done = 7;
-  text(ctx, 'Teka-teki: ' + state.log.length + ' langkah  •  Klik hotspot / tekan 1-3', 1280 - 44, INV_Y + 40, 18, '#9FD8E8', '400', 'right');
+  // P5: tujuan singkat per scene (ganti 'Teka-teki: N langkah • ...').
+  const shortGoal = { cover: 'Bangunkan penjaga', hall: 'Bunyikan lonceng', recede: 'Kembalikan nama arwah', payoff: 'Nama Wara kembali' }[state.scene];
+  text(ctx, shortGoal, 1280 - 44, INV_Y + 40, 18, '#9FD8E8', '400', 'right');
 }
