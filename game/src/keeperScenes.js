@@ -49,7 +49,7 @@ export const KEEPER_SCENES = {
     hotspots: [
       { id: 'kunci', label: 'Kunci Batu', x: 150, y: 350, w: 180, h: 170,
         hint: 'Alas batu tempat kunci dipasang' },
-      { id: 'arwah', label: 'Arwah', x: 520, y: 90, w: 240, h: 380,
+      { id: 'arwah', label: 'Arwah', x: 490, y: 90, w: 300, h: 420,
         hint: 'Arwah Penjaga Mercusuar menunggumu' },
       { id: 'mercusuar', label: 'Mercusuar', x: 950, y: 90, w: 200, h: 430,
         hint: 'Menara yang lampunya padam' },

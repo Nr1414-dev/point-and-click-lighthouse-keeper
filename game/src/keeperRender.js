@@ -58,12 +58,16 @@ function wrapText(ctx, s, x, y, maxW, size, color) {
 export function drawKeeperCharacter(ctx, x, groundY, height, face, t) {
   const s = height / 300;
   const cx = x;
-  if (t !== undefined) groundY += Math.sin(t * 1.2 + x * 0.013) * 4;
-  // bayangan
+  // Napas/bobbing (V1.2): tubuh naik-turun pelan (±5px, periode ~5 dtk);
+  // bayangan tetap menapak di lantai supaya geraknya terbaca sebagai napas,
+  // bukan melayang. Visual saja — posisi, kaki, dan hotspot tidak berubah.
+  const bob = (t !== undefined) ? Math.sin(t * 1.2 + x * 0.013) * 5 : 0;
+  // bayangan — di groundY asli, sebelum bob
   ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.beginPath();
   ctx.ellipse(cx, groundY + 6, 62 * s, 12 * s, 0, 0, Math.PI * 2);
   ctx.fill();
+  groundY += bob;
   // kaki
   ctx.fillStyle = '#8A4A12';
   rr(ctx, cx - 34 * s, groundY - 78 * s, 28 * s, 78 * s, 8 * s); ctx.fill();
@@ -417,10 +421,11 @@ function drawLighthouse(ctx, x, y, w, h, lit, t) {
   rr(ctx, x + 30, y, w - 60, 70, 10); ctx.fill();
   if (lit) {
     // Sorot bergradasi, berakhir di dalam layar (P6) — tidak terpotong.
+    // V1.2: lebih terang (alpha dasar 0.62, stop awal 0.95, lampu r 26).
     ctx.save();
-    ctx.globalAlpha = 0.5 + 0.15 * Math.sin(t * 4);
+    ctx.globalAlpha = 0.62 + 0.15 * Math.sin(t * 4);
     const beam = ctx.createLinearGradient(x + w / 2, 0, 1240, 0);
-    beam.addColorStop(0, 'rgba(255,233,168,0.85)');
+    beam.addColorStop(0, 'rgba(255,233,168,0.95)');
     beam.addColorStop(1, 'rgba(255,233,168,0)');
     ctx.fillStyle = beam;
     ctx.beginPath();
@@ -433,7 +438,7 @@ function drawLighthouse(ctx, x, y, w, h, lit, t) {
     ctx.restore();
     ctx.fillStyle = '#FFE9A8';
     ctx.beginPath();
-    ctx.arc(x + w / 2, y + 35, 22, 0, Math.PI * 2);
+    ctx.arc(x + w / 2, y + 35, 26, 0, Math.PI * 2);
     ctx.fill();
   } else {
     ctx.fillStyle = '#5A6675';
@@ -609,10 +614,11 @@ function drawSceneBackdrop(ctx, state, t) {
     drawKeeperCharacter(ctx, 380, 520, 300, 'right', t);
   } else if (state.scene === 'payoff') {
     const g = ctx.createRadialGradient(640, 300, 60, 640, 300, 560);
-    g.addColorStop(0, 'rgba(255,233,168,0.35)');
+    g.addColorStop(0, 'rgba(255,233,168,0.45)');
     g.addColorStop(1, 'rgba(120,220,210,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, 566);
-    drawSpirit(ctx, 520, 90, 240, 380, t, 0.9);
+    // V1.2: Wara lebih besar + lebih terang (alpha 1.0) — pusat tetap x 640.
+    drawSpirit(ctx, 490, 90, 300, 420, t, 1.0);
     drawLighthouse(ctx, 950, 90, 200, 430, state.lighthouseLit, t);
     // alas kunci batu
     ctx.fillStyle = '#5A6675';
@@ -640,8 +646,9 @@ function drawSceneBackdrop(ctx, state, t) {
   } else if (state.scene === 'recede') {
     glowSpot(ctx, 985, 415, 80, 'rgba(78,228,203,0.5)', 0.3);
   } else if (state.scene === 'payoff') {
-    glowSpot(ctx, 1050, 125, 130, 'rgba(255,233,168,0.55)', 0.4);
-    glowSpot(ctx, 640, 250, 120, 'rgba(78,228,203,0.5)', 0.25);
+    // V1.2: sorot mercusuar + aura Wara lebih terang (tetap berakhir di layar).
+    glowSpot(ctx, 1050, 125, 160, 'rgba(255,233,168,0.55)', 0.55);
+    glowSpot(ctx, 640, 250, 150, 'rgba(78,228,203,0.5)', 0.38);
   }
   ctx.save();
   ctx.translate(-px * 0.7, 0);
@@ -710,7 +717,9 @@ export function renderKeeperGame(ctx, state, t) {
   rr(ctx, 24, DIALOG_Y, VIEW_W - 48, 92, 12); ctx.fill();
   ctx.strokeStyle = KEEPER_PALETTE.glowCyan; ctx.lineWidth = 2;
   rr(ctx, 24, DIALOG_Y, VIEW_W - 48, 92, 12); ctx.stroke();
-  text(ctx, state.dialogSpeaker + ':', 48, DIALOG_Y + 28, 22, KEEPER_PALETTE.glowCyan, '700', 'left');
+  // V1.2: label pembicara "Wara" lebih besar (28px) — pembicara lain tetap 22px.
+  const spkSize = state.dialogSpeaker === 'Wara' ? 28 : 22;
+  text(ctx, state.dialogSpeaker + ':', 48, DIALOG_Y + 28, spkSize, KEEPER_PALETTE.glowCyan, '700', 'left');
   wrapText(ctx, state.dialog, 48, DIALOG_Y + 56, VIEW_W - 96, 23, '#F2E3B6');
   // P3: ikon "Ingatan Wara" permanen di atas kotak dialog, kanan.
   // Cyan utuh = hormat; oranye retak = kasar (dari wasRude/apologised).
