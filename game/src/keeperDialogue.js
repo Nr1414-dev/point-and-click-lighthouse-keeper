@@ -122,6 +122,34 @@ export function processDebrisSearch(state) {
   return 'abu-ditemukan';
 }
 
+// V2 (Arah 1): Look = periksa hotspot — teksnya = hint hotspot yang sudah ada.
+export function processKeeperLook(state, hotspot) {
+  setKeeperDialog(state, hotspot.label, hotspot.hint, []);
+  return 'lihat-' + hotspot.id;
+}
+
+// V2 (Arah 1): Talk = bicara ke Wara. Lonceng memanggil arwah; Arwah menjawab
+// dengan kalimat yang sudah ada di game; hotspot lain tidak menjawab.
+export function processKeeperTalk(state, hotspot) {
+  if (hotspot.id === 'lonceng') return processBellRinging(state);
+  if (hotspot.id === 'arwah') {
+    if (state.nameReturned) {
+      setKeeperDialog(state, 'Wara', 'Namaku Wara. Kau mengembalikannya.', []);
+      return 'bicara-arwah-menang';
+    }
+    if (!keeperHasItem(state, 'Kunci Batu')) {
+      setKeeperDialog(state, 'Arwah Penjaga',
+        '"Namaku terkunci... Kunci Batu penjaga ada di peti aula yang surut."', []);
+      return 'bicara-arwah-terkunci';
+    }
+    setKeeperDialog(state, 'Arwah Penjaga',
+      '"Kau membawa kunci itu... Sebut namaku, dan mercusuar menyala."', []);
+    return 'bicara-arwah';
+  }
+  setKeeperDialog(state, 'Narator', 'Tidak ada yang menjawab di sini.', []);
+  return 'bicara-tidak-ada';
+}
+
 export function processSpiritNaming(state) {
   const trust = evalSpiritTrustLevel(state);
   if (checkKeeperMemory(state) === 'ditolak-kasar') {

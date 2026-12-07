@@ -4,7 +4,7 @@
 // supaya siluetnya terbaca bahkan di thumbnail 256x144.
 
 import { KEEPER_PALETTE } from './keeperState.js';
-import { KEEPER_SCENES } from './keeperScenes.js';
+import { KEEPER_DIVER_HOME, KEEPER_SCENES } from './keeperScenes.js';
 
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
@@ -51,6 +51,18 @@ function wrapText(ctx, s, x, y, maxW, size, color) {
     ctx.fillText(line, x, cy);
     cy += size + 9;
   }
+}
+
+// V2 (Arah 1): posisi penyelam — diverX dari state saat berjalan, kalau tidak
+// posisi awal scene (V1.3). Saat berjalan, wajah menghadap arah jalan.
+function keeperDiverX(state) {
+  const home = KEEPER_DIVER_HOME[state.scene];
+  return (state.diverX === null || state.diverX === undefined) ? home.x : state.diverX;
+}
+
+function keeperDiverFace(state, homeFace) {
+  if (state.walking) return state.walkTargetX >= keeperDiverX(state) ? 'right' : 'left';
+  return homeFace;
 }
 
 // Penjaga oranye: helm bundar, rompi oranye, tangki di punggung, kaki tegap.
@@ -492,7 +504,7 @@ function drawSceneBackdrop(ctx, state, t) {
       ctx.ellipse(1120, 385, 12, 22, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    drawKeeperCharacter(ctx, 640, 520, 300, 'left', t);
+    drawKeeperCharacter(ctx, keeperDiverX(state), 520, 300, keeperDiverFace(state, 'left'), t);
   } else if (state.scene === 'hall') {
     const g = ctx.createRadialGradient(640, 330, 60, 640, 330, 520);
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
@@ -549,7 +561,7 @@ function drawSceneBackdrop(ctx, state, t) {
     // V1.3: penyelam geser kanan dari Lonceng (cx 380 -> 400) + perkecil
     // (300 -> 270): tangki kiri 353 (lonceng berakhir 330), ujung tangan
     // 513 (pintu mulai 520) — tidak menutupi hotspot mana pun.
-    drawKeeperCharacter(ctx, 400, 520, 270, 'right', t);
+    drawKeeperCharacter(ctx, keeperDiverX(state), 520, 270, keeperDiverFace(state, 'right'), t);
   } else if (state.scene === 'recede') {
     const g = ctx.createRadialGradient(640, 330, 60, 640, 330, 520);
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
@@ -620,7 +632,7 @@ function drawSceneBackdrop(ctx, state, t) {
     // V1.3: penyelam ke celah antar hotspot x 350-520 (cx 380 -> 403) +
     // perkecil (300 -> 270): tangki kiri 356 (puing berakhir 350),
     // ujung tangan 516 (mekanisme mulai 520).
-    drawKeeperCharacter(ctx, 403, 520, 270, 'right', t);
+    drawKeeperCharacter(ctx, keeperDiverX(state), 520, 270, keeperDiverFace(state, 'right'), t);
   } else if (state.scene === 'payoff') {
     const g = ctx.createRadialGradient(640, 300, 60, 640, 300, 560);
     g.addColorStop(0, 'rgba(255,233,168,0.45)');
@@ -637,7 +649,7 @@ function drawSceneBackdrop(ctx, state, t) {
     // V1.3: penyelam ke celah antar hotspot x 330-490 (cx 370 -> 382) +
     // perkecil (300 -> 255): tangki kiri 338 (altar berakhir 330),
     // ujung tangan 488 (arwah mulai 490).
-    drawKeeperCharacter(ctx, 382, 520, 255, 'right', t);
+    drawKeeperCharacter(ctx, keeperDiverX(state), 520, 255, keeperDiverFace(state, 'right'), t);
     if (state.won) {
       // P5: banner kecil pojok kiri atas — tidak menutupi karakter.
       ctx.fillStyle = 'rgba(10,20,28,0.78)';
@@ -811,6 +823,12 @@ export function renderKeeperGame(ctx, state, t) {
     state.choiceRects = [];
   }
 
+  // V2 (Arah 1): status jalan — baris kedua di kotak dialog, hanya saat berjalan.
+  // Dialog game selalu 1 baris (maks 802px), jadi baris ini tidak pernah bertabrakan.
+  if (state.walking && state.walkLabel) {
+    text(ctx, 'Walking to ' + state.walkLabel + '…', 48, DIALOG_Y + 84, 20, '#9FD8E8', 'italic 400', 'left');
+  }
+
   // Strip inventory — selalu terlihat, minimal 2 objek di semua shot.
   ctx.fillStyle = 'rgba(8,16,24,0.92)';
   rr(ctx, 24, INV_Y, VIEW_W - 48, 64, 12); ctx.fill();
@@ -828,4 +846,38 @@ export function renderKeeperGame(ctx, state, t) {
   // P5: tujuan singkat per scene (ganti 'Teka-teki: N langkah • ...').
   const shortGoal = { cover: 'Bangunkan penjaga', hall: 'Bunyikan lonceng', recede: 'Kembalikan nama arwah', payoff: 'Nama Wara kembali' }[state.scene];
   text(ctx, shortGoal, 1280 - 44, INV_Y + 40, 18, '#9FD8E8', '400', 'right');
+
+  // V2 (Arah 1): tombol verb Look/Talk/Use — selalu terlihat, di strip inventory
+  // (y 662..698), rata kanan sampai x 1004. Verb aktif terisi cyan supaya
+  // terbaca di thumbnail. Posisi ini TIDAK menabrak hotspot mana pun (hotspot
+  // berakhir y<=520) dan tidak menutupi karakter/dialog — band y 504..540 di
+  // atas kotak dialog DITOLAK karena menabrak bingkai glow hotspot
+  // (Lilin/Tuas/Peti/Mercusuar) di keempat shot (temuan audit shot V2).
+  // Zona kosong: item inventory terakhir berakhir ~x746 (3 item), teks tujuan
+  // terpanjang mulai ~x1056 — tombol di antaranya aman.
+  // PENTING: digambar SETELAH latar strip (di atas), kalau tidak latar strip
+  // (alpha 0.92) menutupi tombol sampai nyaris tak terlihat.
+  const VERBS = [
+    { id: 'look', label: 'Look' },
+    { id: 'talk', label: 'Talk' },
+    { id: 'use', label: 'Use' },
+  ];
+  ctx.font = '700 20px Georgia, serif';
+  const verbWidths = VERBS.map((v) => ctx.measureText(v.label).width + 30);
+  const verbGap = 10;
+  const verbTotal = verbWidths.reduce((a, b) => a + b, 0) + verbGap * (VERBS.length - 1);
+  let vx = 1004 - verbTotal;
+  state.verbRects = [];
+  VERBS.forEach((v, i) => {
+    const w = verbWidths[i];
+    const y = INV_Y + 14;
+    const active = state.activeVerb === v.id;
+    ctx.fillStyle = active ? KEEPER_PALETTE.glowCyan : 'rgba(78,228,203,0.16)';
+    rr(ctx, vx, y, w, 36, 9); ctx.fill();
+    ctx.strokeStyle = KEEPER_PALETTE.glowCyan; ctx.lineWidth = 2;
+    rr(ctx, vx, y, w, 36, 9); ctx.stroke();
+    text(ctx, v.label, vx + 15, y + 25, 20, active ? '#0B1E26' : '#E8FFF9', '700', 'left');
+    state.verbRects.push({ id: v.id, x: vx, y, w, h: 36 });
+    vx += w + verbGap;
+  });
 }

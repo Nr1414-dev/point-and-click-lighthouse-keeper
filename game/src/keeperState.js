@@ -44,6 +44,15 @@ export function createKeeperState() {
     mouseY: 360,
     selectedItem: null,
     log: [],
+    // V2 (Arah 1): verb aktif + jalan. activeVerb: 'look' | 'talk' | 'use'.
+    activeVerb: 'use',
+    walking: false, // penyelam sedang berjalan ke hotspot
+    walkLabel: '', // label hotspot tujuan ("Walking to ...")
+    walkTargetX: 0,
+    diverX: null, // posisi x penyelam; null = posisi awal scene (V1.3)
+    pendingVerb: null, // verb yang dieksekusi saat tiba di hotspot
+    pendingHotspot: null, // id hotspot tujuan
+    shotMode: false, // true saat ?shot= : jalan dibekukan untuk screenshot
   };
 }
 

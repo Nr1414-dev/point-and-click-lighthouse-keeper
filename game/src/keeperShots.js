@@ -7,7 +7,16 @@ import { setKeeperDialog, updateInventoryState } from './keeperState.js';
 export function applyKeeperShotPreset(state, shot) {
   state.choices = [];
   state.hovered = null;
+  // V2 (Arah 1): tampilkan tombol verb (Use aktif) + status jalan di semua shot.
+  // Jalan dibekukan di posisi awal scene (shotMode di main.js) — penyelam tetap
+  // di posisi V1.3 yang terverifikasi aman, hanya statusnya yang terlihat.
+  state.activeVerb = 'use';
+  state.walking = true;
+  state.diverX = null;
+  state.pendingVerb = null;
+  state.pendingHotspot = null;
   if (shot === 'cover') {
+    state.walkLabel = 'Prasasti';
     state.scene = 'cover';
     state.readPrasasti = true;
     state.readBukuKuno = true;
@@ -18,6 +27,7 @@ export function applyKeeperShotPreset(state, shot) {
     setKeeperDialog(state, 'Arwah Penjaga',
       'Seratus pasang surut tak ada yang menyapa. Kau menyapa pelan.', []);
   } else if (shot === 'play') {
+    state.walkLabel = 'Lonceng';
     state.scene = 'hall';
     state.readPrasasti = true;
     state.readBukuKuno = true;
@@ -29,6 +39,7 @@ export function applyKeeperShotPreset(state, shot) {
     setKeeperDialog(state, 'Arwah Penjaga',
       '"Siapa yang membunyikan loncengku... setelah seratus tahun?"', []);
   } else if (shot === 'recede') {
+    state.walkLabel = 'Peti Terbuka';
     state.scene = 'recede';
     state.readPrasasti = true;
     state.candleLit = true;
@@ -42,6 +53,7 @@ export function applyKeeperShotPreset(state, shot) {
     setKeeperDialog(state, 'Arwah Penjaga',
       'Airnya surut karena kau tak memaksa. Ambillah yang kusimpan.', []);
   } else if (shot === 'payoff') {
+    state.walkLabel = 'Arwah';
     state.scene = 'payoff';
     state.readPrasasti = true;
     state.candleLit = true;

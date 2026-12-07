@@ -61,6 +61,18 @@ export function keeperHotspotsFor(state) {
   return KEEPER_SCENES[state.scene].hotspots;
 }
 
+// V2: posisi awal penyelam per scene (V1.3, terverifikasi tidak menutupi hotspot).
+export const KEEPER_DIVER_HOME = {
+  cover: { x: 640, h: 300, face: 'left' },
+  hall: { x: 400, h: 270, face: 'right' },
+  recede: { x: 403, h: 270, face: 'right' },
+  payoff: { x: 382, h: 255, face: 'right' },
+};
+
+export function keeperDiverHome(state) {
+  return KEEPER_DIVER_HOME[state.scene];
+}
+
 export function keeperHotspotAt(state, x, y) {
   const list = keeperHotspotsFor(state);
   for (const h of list) {
