@@ -498,8 +498,11 @@ function drawSceneBackdrop(ctx, state, t) {
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
     g.addColorStop(1, 'rgba(120,220,210,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, VIEW_W, 566);
-    // P4: penampakan samar Wara di kiri lonceng (hotspot utama aula).
-    drawSpirit(ctx, 30, 170, 110, 230, t, 0.45);
+    // V1.3: penampakan Wara di kiri lonceng — masuk ke dalam frame (x 60,
+    // dulu 30, terpotong vignette tepi kiri), lebih besar (140x270, dulu
+    // 110x230) + lebih terang (alpha 0.6, dulu 0.45). Sisi kanan terselip
+    // di belakang lonceng (digambar sesudahnya) — terbaca sebagai kedalaman.
+    drawSpirit(ctx, 60, 160, 140, 270, t, 0.6);
     // lonceng tembaga — kubah membulat + rok melebar + bandul
     ctx.fillStyle = '#B08A2E';
     ctx.beginPath();
@@ -543,7 +546,10 @@ function drawSceneBackdrop(ctx, state, t) {
     ctx.beginPath(); ctx.moveTo(0, 430);
     for (let x = 0; x <= VIEW_W; x += 40) ctx.lineTo(x, 430 + Math.sin(x / 90 + t * 2) * 5);
     ctx.stroke();
-    drawKeeperCharacter(ctx, 380, 520, 300, 'right', t);
+    // V1.3: penyelam geser kanan dari Lonceng (cx 380 -> 400) + perkecil
+    // (300 -> 270): tangki kiri 353 (lonceng berakhir 330), ujung tangan
+    // 513 (pintu mulai 520) — tidak menutupi hotspot mana pun.
+    drawKeeperCharacter(ctx, 400, 520, 270, 'right', t);
   } else if (state.scene === 'recede') {
     const g = ctx.createRadialGradient(640, 330, 60, 640, 330, 520);
     g.addColorStop(0, 'rgba(120,220,210,0.25)');
@@ -611,7 +617,10 @@ function drawSceneBackdrop(ctx, state, t) {
     sheen.addColorStop(1, 'rgba(191,239,255,0)');
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 500, VIEW_W, 66);
-    drawKeeperCharacter(ctx, 380, 520, 300, 'right', t);
+    // V1.3: penyelam ke celah antar hotspot x 350-520 (cx 380 -> 403) +
+    // perkecil (300 -> 270): tangki kiri 356 (puing berakhir 350),
+    // ujung tangan 516 (mekanisme mulai 520).
+    drawKeeperCharacter(ctx, 403, 520, 270, 'right', t);
   } else if (state.scene === 'payoff') {
     const g = ctx.createRadialGradient(640, 300, 60, 640, 300, 560);
     g.addColorStop(0, 'rgba(255,233,168,0.45)');
@@ -625,7 +634,10 @@ function drawSceneBackdrop(ctx, state, t) {
     rr(ctx, 150, 430, 180, 85, 10); ctx.fill();
     ctx.fillStyle = KEEPER_PALETTE.glowCyan;
     ctx.beginPath(); ctx.arc(240, 420, 14, 0, Math.PI * 2); ctx.fill();
-    drawKeeperCharacter(ctx, 370, 520, 300, 'right', t);
+    // V1.3: penyelam ke celah antar hotspot x 330-490 (cx 370 -> 382) +
+    // perkecil (300 -> 255): tangki kiri 338 (altar berakhir 330),
+    // ujung tangan 488 (arwah mulai 490).
+    drawKeeperCharacter(ctx, 382, 520, 255, 'right', t);
     if (state.won) {
       // P5: banner kecil pojok kiri atas — tidak menutupi karakter.
       ctx.fillStyle = 'rgba(10,20,28,0.78)';
@@ -683,6 +695,50 @@ function drawInventoryIcon(ctx, item, x, y) {
   }
 }
 
+// V1.3: kristal ingatan — segi enam berfaset 52px, terbaca sebagai "ingatan"
+// (bukan centang). Cyan = hormat; oranye + retak zigzag gelap = kasar.
+// (cx, cy) = tengah kristal, r = setengah tinggi (26 = 52px).
+function drawMemoryCrystal(ctx, cx, cy, r, color, cracked) {
+  const hw = r * 0.77; // setengah lebar ~20px pada r=26
+  const top = [cx, cy - r];
+  const ur = [cx + hw, cy - r * 0.45];
+  const lr = [cx + hw, cy + r * 0.45];
+  const bot = [cx, cy + r];
+  const ll = [cx - hw, cy + r * 0.45];
+  const ul = [cx - hw, cy - r * 0.45];
+  ctx.beginPath();
+  ctx.moveTo(top[0], top[1]);
+  ctx.lineTo(ur[0], ur[1]); ctx.lineTo(lr[0], lr[1]);
+  ctx.lineTo(bot[0], bot[1]); ctx.lineTo(ll[0], ll[1]); ctx.lineTo(ul[0], ul[1]);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(8,16,24,0.9)'; ctx.lineWidth = 2; ctx.stroke();
+  // faset kiri lebih terang (kilau), faset kanan lebih gelap
+  ctx.beginPath();
+  ctx.moveTo(top[0], top[1]); ctx.lineTo(ul[0], ul[1]); ctx.lineTo(ll[0], ll[1]); ctx.lineTo(bot[0], bot[1]);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(top[0], top[1]); ctx.lineTo(ur[0], ur[1]); ctx.lineTo(lr[0], lr[1]); ctx.lineTo(bot[0], bot[1]);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(8,16,24,0.25)';
+  ctx.fill();
+  // garis faset: sabuk horizontal + sumbu vertikal
+  ctx.strokeStyle = 'rgba(8,16,24,0.45)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(ul[0], ul[1]); ctx.lineTo(ur[0], ur[1]); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke();
+  if (cracked) {
+    // retak zigzag gelap melintasi kristal
+    ctx.strokeStyle = '#5C2E08'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy - 18); ctx.lineTo(cx - 4, cy - 6);
+    ctx.lineTo(cx - 12, cy + 4); ctx.lineTo(cx + 2, cy + 12); ctx.lineTo(cx + 12, cy + 20);
+    ctx.stroke();
+  }
+}
+
 export function renderKeeperGame(ctx, state, t) {
   ctx.clearRect(0, 0, VIEW_W, VIEW_H);
   ctx.fillStyle = KEEPER_PALETTE.deep;
@@ -720,31 +776,19 @@ export function renderKeeperGame(ctx, state, t) {
   // V1.2: label pembicara "Wara" lebih besar (28px) — pembicara lain tetap 22px.
   const spkSize = state.dialogSpeaker === 'Wara' ? 28 : 22;
   text(ctx, state.dialogSpeaker + ':', 48, DIALOG_Y + 28, spkSize, KEEPER_PALETTE.glowCyan, '700', 'left');
-  wrapText(ctx, state.dialog, 48, DIALOG_Y + 56, VIEW_W - 96, 23, '#F2E3B6');
-  // P3: ikon "Ingatan Wara" permanen di atas kotak dialog, kanan.
-  // Cyan utuh = hormat; oranye retak = kasar (dari wasRude/apologised).
+  // V1.3: teks dialog berhenti di pemisah lencana (x=940): dialog
+  // terpanjang game 802px, jadi maxW 876px tetap 1 baris, tidak menabrak lencana.
+  wrapText(ctx, state.dialog, 48, DIALOG_Y + 56, 876, 23, '#F2E3B6');
+  // V1.3: lencana "Ingatan Wara" BESAR di dalam kotak dialog, sisi kanan —
+  // kristal ingatan 52px + teks status, terbaca di thumbnail maupun penuh.
+  // Cyan = hormat; oranye retak = kasar (dari wasRude/apologised).
   const rude = state.wasRude && !state.apologised;
-  const memX = 1256 - 18;
-  const memY = DIALOG_Y - 48; // di atas tepi bawah kotak hotspot (y 520)
-  ctx.font = '700 15px Georgia, serif';
-  // Label di BAWAH badge, rata kanan — di celah kosong y 520..548.
-  text(ctx, 'Ingatan Wara', memX + 15, memY + 32, 15, rude ? KEEPER_PALETTE.keeperOrange : KEEPER_PALETTE.glowCyan, '700', 'right');
-  ctx.beginPath(); ctx.arc(memX, memY, 15, 0, Math.PI * 2);
-  ctx.fillStyle = rude ? KEEPER_PALETTE.keeperOrange : KEEPER_PALETTE.glowCyan;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(8,16,24,0.9)'; ctx.lineWidth = 2; ctx.stroke();
-  if (rude) {
-    ctx.strokeStyle = '#5C2E08'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(memX - 8, memY - 10); ctx.lineTo(memX - 2, memY - 2);
-    ctx.lineTo(memX - 7, memY + 4); ctx.lineTo(memX + 2, memY + 11);
-    ctx.stroke();
-  } else {
-    ctx.strokeStyle = '#0B1E26'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(memX - 6, memY); ctx.lineTo(memX - 1, memY + 5); ctx.lineTo(memX + 7, memY - 5);
-    ctx.stroke();
-  }
+  const memColor = rude ? KEEPER_PALETTE.keeperOrange : KEEPER_PALETTE.glowCyan;
+  const memLabel = rude ? 'Ingatan Wara: Kasar' : 'Ingatan Wara: Hormat';
+  ctx.strokeStyle = 'rgba(78,228,203,0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(940, DIALOG_Y + 12); ctx.lineTo(940, DIALOG_Y + 80); ctx.stroke();
+  drawMemoryCrystal(ctx, 982, DIALOG_Y + 46, 26, memColor, rude);
+  text(ctx, memLabel, 1018, DIALOG_Y + 53, 18, memColor, '700', 'left');
   // Pilihan dialog (klik)
   if (state.choices.length > 0) {
     let cx = 48;
